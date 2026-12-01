@@ -753,7 +753,7 @@ async function openTrip(id){
 async function saveTrip(quiet){
   if(!cur||saving)return false;
   if(cur.start&&cur.end&&cur.end<cur.start){toast("The end date is before the start date.");return false}
-  saving=true; setSaved("Saving…");
+  saving=true; setSaved("Saving…"); sortAllDays(cur);
   if(demo){
     cur.updatedAt=Date.now(); if(!cur.id){cur.id="local"+uid();cur.token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("")}
     const i=trips.findIndex(t=>t.id===cur.id); const copy=clone(cur); if(i>=0)trips[i]=copy;else trips.push(copy);
@@ -1319,8 +1319,18 @@ function renderEditor(){
     field(t.data,"brief","Travel tips","textarea",{full:1,hint:"Start a line with \"- \" for a bullet."})));
   renderDays(); renderSide();
 }
+// Items within a day run in start-time order; items without a time keep their order and go last.
+function sortDayItems(d){
+  const items=d&&d.items; if(!items||items.length<2)return false;
+  const before=items.map(x=>x.id);
+  const timed=items.filter(x=>x.time), untimed=items.filter(x=>!x.time);
+  timed.sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+  const next=timed.concat(untimed); d.items.splice(0,items.length,...next);
+  return next.some((x,i)=>x.id!==before[i]);
+}
+function sortAllDays(t){let ch=false;((t&&t.data&&t.data.days)||[]).forEach(d=>{if(sortDayItems(d))ch=true});return ch}
 function renderDays(){
-  const box=$("#days"), t=cur; if(!box)return; box.replaceChildren();
+  const box=$("#days"), t=cur; if(!box)return; box.replaceChildren(); sortAllDays(t);
   t.data.days.forEach((d,i)=>{
     const date=t.start?fmtShort(addDays(t.start,i)):"";
     const body=el("div",{class:"daybody"});
@@ -1367,7 +1377,7 @@ function itemEditor(it,di,ii){
     const target=o.more?more:main;
     if(kind==="gallery"){gal=galleryField(it,label);target.append(gal)}
     else if(kind==="image")target.append(imageField(it,k,label));
-    else{const f=field(it,k,label,kind,Object.assign({},o,{on:()=>{upd();if(it.type==="stay"&&(k==="nights"||k==="title"))refreshAuto()}}));if(k==="title")titleIn=f.querySelector("input");if(k==="supplier")supIn=f.querySelector("input");target.append(f)}
+    else{const f=field(it,k,label,kind,Object.assign({},o,{on:()=>{upd();if(it.type==="stay"&&(k==="nights"||k==="title"))refreshAuto()}}));if(k==="time"){const ti=f.querySelector("input");if(ti)ti.addEventListener("change",()=>{if(sortDayItems(day)){openId=it.id;renderDays();setTimeout(()=>{const e=document.querySelector("details.itm[open]");e&&e.scrollIntoView({block:"center"})},0);toast("Moved into time order.")}})}if(k==="title")titleIn=f.querySelector("input");if(k==="supplier")supIn=f.querySelector("input");target.append(f)}
   });
   if(it.type==="activity"&&titleIn){const tf=titleIn.closest(".field");tf.before(activityPicker(it,tf,titleIn))}
   if(it.type==="activity"&&supIn){const sf=supIn.closest(".field");sf.before(supplierPicker(it,sf,supIn))}
@@ -1377,8 +1387,8 @@ function itemEditor(it,di,ii){
   const mv=el("select",{"aria-label":"Move to day"},el("option",{value:"",text:"Move to day…"}),t.data.days.map((_,k)=>k===di?null:el("option",{value:k,text:"Day "+(k+1)+(t.start?" · "+fmtShort(addDays(t.start,k)):"")})));
   mv.addEventListener("change",()=>{const k=+mv.value;if(mv.value==="")return;day.items.splice(ii,1);t.data.days[k].items.push(it);openId=it.id;markDirty();renderDays();setTimeout(()=>{const e=$("#eday"+k);e&&e.scrollIntoView({block:"start"})},0)});
   body.append(el("div",{class:"itmacts"},
-    el("button",{type:"button",class:"btn ghost small",disabled:ii===0,onclick:()=>{day.items.splice(ii-1,0,day.items.splice(ii,1)[0]);markDirty();renderDays()}},"↑ Up"),
-    el("button",{type:"button",class:"btn ghost small",disabled:ii===day.items.length-1,onclick:()=>{day.items.splice(ii+1,0,day.items.splice(ii,1)[0]);markDirty();renderDays()}},"↓ Down"),
+    el("button",{type:"button",class:"btn ghost small",disabled:ii===0||!!it.time||!!(day.items[ii-1]&&day.items[ii-1].time),title:it.time?"Items with a time are ordered by time":null,onclick:()=>{day.items.splice(ii-1,0,day.items.splice(ii,1)[0]);markDirty();renderDays()}},"↑ Up"),
+    el("button",{type:"button",class:"btn ghost small",disabled:ii===day.items.length-1||!!it.time||!!(day.items[ii+1]&&day.items[ii+1].time),title:it.time?"Items with a time are ordered by time":null,onclick:()=>{day.items.splice(ii+1,0,day.items.splice(ii,1)[0]);markDirty();renderDays()}},"↓ Down"),
     mv,
     ["stay","activity","transfer"].includes(it.type)?el("button",{type:"button",class:"btn ghost small",onclick:()=>saveToLibrary(it)},"Save to library"):null,
     el("span",{style:"flex:1"}),
@@ -1606,7 +1616,7 @@ function eventBlock(it){
   return box;
 }
 
-function renderGuest(t,root,opts={}){
+function renderGuest(t,root,opts={}){sortAllDays(t);
   root.replaceChildren(); if(guestIO){guestIO.disconnect();guestIO=null}
   if(!t){root.append(el("div",{class:"g-msg"},el("h1",{text:"Itinerary not found"}),el("p",{text:"This link may have been replaced or switched off. Please contact us and we'll send you the current one."}),contactLine()));return}
   t=clone(t); normaliseDays(t); const d=t.data, auto=autoLines(t), sts=stays(t), IM=CONFIG.images||{};
@@ -1777,7 +1787,7 @@ window.addEventListener("beforeprint",()=>document.querySelectorAll("#guestRoot 
 window.addEventListener("afterprint",()=>document.querySelectorAll("#guestRoot details[data-pr]").forEach(d=>{d.open=false;delete d.dataset.pr}));
 
 // ---------- calendar file ----------
-function downloadIcs(t){
+function downloadIcs(t){sortAllDays(t);
   if(!t.start){toast("Dates aren't set yet.");return}
   const pad=n=>String(n).padStart(2,"0"), esc=s=>String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
   const utc=(date,time)=>{const [h,m]=time.split(":").map(Number);const d=new Date(D(date).getTime());d.setUTCHours(h+TZ_OFFSET_H,m,0,0);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z"};
