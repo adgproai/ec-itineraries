@@ -1299,27 +1299,33 @@ function renderEditor(){
       t.isTemplate?null:field(t,"guest","Prepared for","text",{ph:"Guest names"}),
       field(t.data,"guests","Number of guests","number"),
       t.isTemplate?null:field(t,"ref","Booking reference","text",{hint:"(TourOps or WooCommerce)"}),
-      field(t.data,"intro","Welcome message","textarea",{full:1,ph:"Two or three sentences the guest reads first"}),
-      imageField(t.data,"cover","Cover photo","Upload a photo or paste a link. Leave empty for no photo.")),
+      field(t.data,"intro","Welcome message","textarea",{full:1,ph:"Two or three sentences the guest reads first"})),
     el("div",{style:"margin-top:12px"},dates)));
   nightsNote.textContent=t.start&&t.end?nightsOf(t)+" nights, "+dayCount(t)+" days":t.isTemplate?"Templates don't need dates. Days are added below.":"";
+  t.data.photos=t.data.photos||{}; const PH=t.data.photos, none="Upload or paste a link.";
+  m.append(el("div",{class:"card"},el("h2",{text:"Guest page photos"}),
+    el("p",{class:"hint",style:"margin:-6px 0 12px",text:"One photo for each part of the guest page, in the order guests see them. Day photos are set on each day below. If a part has no photo, the last photo shown stays in place."}),
+    el("div",{class:"grid"},
+      imageField(t.data,"cover","1. Cover",none),
+      imageField(PH,"concierge","2. Concierge & emergency contacts",none),
+      imageField(PH,"brief","3. Travel brief",none),
+      imageField(PH,"map","4. Map",none),
+      imageField(PH,"costs","5. Costs (after the days)",none),
+      imageField(PH,"help","6. Contact & feedback",none))));
   m.append(el("div",{class:"stack",id:"days"}));
-  t.data.photos=t.data.photos||{}; const PH=t.data.photos, none="Upload a photo or paste a link. Leave empty for no photo.";
   m.append(el("div",{class:"card"},el("h2",{text:"Contacts during the trip"}),el("div",{class:"grid"},
     field(t.data.contacts,"help","Help number","tel"), field(t.data.contacts,"hours","When it's answered","text"),
     field(t.data.contacts,"emergency","After-hours emergency number","tel",{hint:"(optional)"})),
     el("h2",{text:"Travel consultant",style:"margin:18px 0 12px"}),el("div",{class:"grid"},
     field(t.data.consultant,"name","Name"),field(t.data.consultant,"role","Title"),field(t.data.consultant,"email","Email","email"),
-    field(t.data.consultant,"phone","Phone","tel"),field(t.data.consultant,"whatsapp","WhatsApp number","tel")),
-    el("div",{class:"grid",style:"margin-top:12px"},imageField(PH,"concierge","Concierge & emergency contacts section photo",none),imageField(PH,"help","Contact & feedback section photo",none))));
+    field(t.data.consultant,"phone","Phone","tel"),field(t.data.consultant,"whatsapp","WhatsApp number","tel"))));
   m.append(el("div",{class:"card"},el("h2",{text:"Price"}),el("div",{class:"grid"},
     field(t.data.costs,"summary","Price line","text",{full:1,ph:"e.g. US$ 4,980 total for 2 guests sharing. Leave blank to hide the price."}),
     field(t.data.costs,"includes","Included","lines",{ph:"One per line"}),field(t.data.costs,"excludes","Not included","lines",{ph:"One per line"}),
-    field(t.data.costs,"notes","Payment or price notes","textarea",{full:1}),imageField(PH,"costs","Costs section photo",none))));
+    field(t.data.costs,"notes","Payment or price notes","textarea",{full:1}))));
   m.append(el("div",{class:"card"},el("h2",{text:"Good to know before you travel"}),
-    field(t.data,"brief","Travel tips","textarea",{full:1,hint:"Start a line with \"- \" for a bullet."}),imageField(PH,"brief","Travel brief section photo",none)));
-  m.append(el("div",{class:"card"},el("h2",{text:"Map"}),el("p",{class:"hint",style:"margin:-6px 0 12px",text:"The map is built from the hotels and activities above."}),
-    imageField(PH,"map","Map section photo",none)));
+    field(t.data,"brief","Travel tips","textarea",{full:1,hint:"Start a line with \"- \" for a bullet."})));
+
   renderDays(); renderSide();
 }
 // Items within a day run in start-time order; items without a time keep their order and go last.
@@ -1740,8 +1746,7 @@ function renderGuest(t,root,opts={}){sortAllDays(t);
   const layers=[el("img",{alt:""}),el("img",{alt:""})], cap=el("div",{class:"cap"}); let front=0, shown="";
   left.append(...layers,cap);
   let ltok=0;
-  const setLeft=s=>{const src=s.img||"";cap.textContent=s.label+(s.sub?" · "+s.sub:"")+(AIRPORT_CREDIT&&src===AIRPORT_IMG?" · "+AIRPORT_CREDIT.text:"");if(src===shown)return;shown=src;const tok=++ltok;
-    if(!src){layers.forEach(l=>l.classList.remove("on"));return}
+  const setLeft=s=>{const src=s.img||"";cap.textContent=s.label+(s.sub?" · "+s.sub:"")+(AIRPORT_CREDIT&&src===AIRPORT_IMG?" · "+AIRPORT_CREDIT.text:"");if(!src||src===shown)return;shown=src;const tok=++ltok;
     const back=layers[1-front];
     const done=()=>{if(tok!==ltok)return;back.classList.add("on");layers[front].classList.remove("on");front=1-front};
     back.src=src; if(back.decode)back.decode().then(done,done); else back.onload=done};
