@@ -527,8 +527,7 @@ const CONFIG = {
   emergencyNumber: "",      // after-hours duty phone, when one exists
   emergencyServices: "911", // police, fire and ambulance in Dominica (999 also works)
   logo: "https://experiencescaribbean.com/wp-content/uploads/2025/08/86d9f8a6-a0be-42c7-b586-296c2a6424b8-all-color-logos-12-600x600.png",
-  // photos for the guest page's general sections (each itinerary can set its own cover and day photos)
-  images: {cover:"https://experiencescaribbean.com/wp-content/uploads/2025/10/Victoria-Falls-Aerial-1-scaled.jpg", concierge:"https://experiencescaribbean.com/wp-content/uploads/2026/04/home-page--scaled.jpg", brief:"https://experiencescaribbean.com/wp-content/uploads/2025/09/Aerial-Scotts-Head-Bay.jpg", mapLeft:"https://experiencescaribbean.com/wp-content/uploads/2025/09/sunrise-over-the-sea.jpg", mapArt:"https://experiencescaribbean.com/wp-content/uploads/2025/08/detailed-travel-illustrated-map-of-dominica-small.jpg", costs:"https://experiencescaribbean.com/wp-content/uploads/2025/09/The-Atlantic-Coast-scaled.jpg", help:"https://experiencescaribbean.com/wp-content/uploads/2026/04/home-page--scaled.jpg"}
+  images: {}, // no built-in photos: every photo a guest sees is chosen in the builder
 };
 
 const TZ_OFFSET_H = 4; // Dominica is UTC-4 all year (no daylight saving)
@@ -670,7 +669,7 @@ function blankTrip(){
     data:{guests:2, intro:"", cover:"", brief:defaultBrief(),
       contacts:{help:CONFIG.helpNumber, helpTel:CONFIG.helpTel, hours:CONFIG.helpHours, emergency:CONFIG.emergencyNumber},
       consultant:{name:staff?staff.full_name:"", role:"Your travel consultant", email:"", phone:CONFIG.helpNumber, whatsapp:CONFIG.helpTel},
-      costs:{summary:"", includes:[], excludes:[], notes:""}, days:[{title:"",items:[]}]}};
+      costs:{summary:"", includes:[], excludes:[], notes:""}, photos:{}, days:[{title:"",items:[]}]}};
 }
 
 // ---------- example data (demo mode) ----------
@@ -1301,22 +1300,26 @@ function renderEditor(){
       field(t.data,"guests","Number of guests","number"),
       t.isTemplate?null:field(t,"ref","Booking reference","text",{hint:"(TourOps or WooCommerce)"}),
       field(t.data,"intro","Welcome message","textarea",{full:1,ph:"Two or three sentences the guest reads first"}),
-      imageField(t.data,"cover","Cover photo")),
+      imageField(t.data,"cover","Cover photo","Upload a photo or paste a link. Leave empty for no photo.")),
     el("div",{style:"margin-top:12px"},dates)));
   nightsNote.textContent=t.start&&t.end?nightsOf(t)+" nights, "+dayCount(t)+" days":t.isTemplate?"Templates don't need dates. Days are added below.":"";
   m.append(el("div",{class:"stack",id:"days"}));
+  t.data.photos=t.data.photos||{}; const PH=t.data.photos, none="Upload a photo or paste a link. Leave empty for no photo.";
   m.append(el("div",{class:"card"},el("h2",{text:"Contacts during the trip"}),el("div",{class:"grid"},
     field(t.data.contacts,"help","Help number","tel"), field(t.data.contacts,"hours","When it's answered","text"),
     field(t.data.contacts,"emergency","After-hours emergency number","tel",{hint:"(optional)"})),
     el("h2",{text:"Travel consultant",style:"margin:18px 0 12px"}),el("div",{class:"grid"},
     field(t.data.consultant,"name","Name"),field(t.data.consultant,"role","Title"),field(t.data.consultant,"email","Email","email"),
-    field(t.data.consultant,"phone","Phone","tel"),field(t.data.consultant,"whatsapp","WhatsApp number","tel"))));
+    field(t.data.consultant,"phone","Phone","tel"),field(t.data.consultant,"whatsapp","WhatsApp number","tel")),
+    el("div",{class:"grid",style:"margin-top:12px"},imageField(PH,"concierge","Concierge & emergency contacts section photo",none),imageField(PH,"help","Contact & feedback section photo",none))));
   m.append(el("div",{class:"card"},el("h2",{text:"Price"}),el("div",{class:"grid"},
     field(t.data.costs,"summary","Price line","text",{full:1,ph:"e.g. US$ 4,980 total for 2 guests sharing. Leave blank to hide the price."}),
     field(t.data.costs,"includes","Included","lines",{ph:"One per line"}),field(t.data.costs,"excludes","Not included","lines",{ph:"One per line"}),
-    field(t.data.costs,"notes","Payment or price notes","textarea",{full:1}))));
+    field(t.data.costs,"notes","Payment or price notes","textarea",{full:1}),imageField(PH,"costs","Costs section photo",none))));
   m.append(el("div",{class:"card"},el("h2",{text:"Good to know before you travel"}),
-    field(t.data,"brief","Travel tips","textarea",{full:1,hint:"Start a line with \"- \" for a bullet."})));
+    field(t.data,"brief","Travel tips","textarea",{full:1,hint:"Start a line with \"- \" for a bullet."}),imageField(PH,"brief","Travel brief section photo",none)));
+  m.append(el("div",{class:"card"},el("h2",{text:"Map"}),el("p",{class:"hint",style:"margin:-6px 0 12px",text:"The map is built from the hotels and activities above."}),
+    imageField(PH,"map","Map section photo",none)));
   renderDays(); renderSide();
 }
 // Items within a day run in start-time order; items without a time keep their order and go last.
@@ -1334,7 +1337,7 @@ function renderDays(){
   t.data.days.forEach((d,i)=>{
     const date=t.start?fmtShort(addDays(t.start,i)):"";
     const body=el("div",{class:"daybody"});
-    body.append(imageField(d,"image","Day photo","Shown beside this day. Leave empty to use the first activity photo."));
+    body.append(imageField(d,"image","Day photo","Upload a photo or paste a link. Leave empty to use the first photo of the day's activities or hotel, or none."));
     body.append(el("div",{class:"stack",style:"gap:8px",id:"autoTop"+i}));
     d.items.forEach((it,j)=>body.append(itemEditor(it,i,j)));
     body.append(el("div",{class:"stack",style:"gap:8px",id:"autoBot"+i}));
@@ -1532,8 +1535,8 @@ let guestIO=null;
 const AIRPORT_IMG="https://trips.experiencescaribbean.com/img/douglas-charles-airport.jpg?v=2";
 const AIRPORT_CREDIT=null;
 const isAirportTransfer=it=>it&&it.type==="transfer"&&/douglas|melville|\bdom\b|airport/i.test([it.from,it.to,it.title,it.pickup,it.dropoff].join(" "))&&!/canefield/i.test([it.from,it.to,it.title].join(" "));
-function imgsOf(it){const a=(it.images||[]).slice();if(it.image&&!a.includes(it.image))a.unshift(it.image);const r=a.map(safeImg).filter(Boolean);if(!r.length&&isAirportTransfer(it))r.push(AIRPORT_IMG);return r}
-function dayImage(t,i){const d=t.data.days[i];if(safeImg(d.image))return d.image;for(const it of d.items){const a=imgsOf(it);if(a.length)return a[0]}return safeImg(CONFIG.images.brief)||""}
+function imgsOf(it){const a=(it.images||[]).slice();if(it.image&&!a.includes(it.image))a.unshift(it.image);return a.map(safeImg).filter(Boolean)}
+function dayImage(t,i){const d=t.data.days[i];if(safeImg(d.image))return d.image;for(const it of d.items){const a=imgsOf(it);if(a.length)return a[0]}return ""}
 function logoLink(cls){return el("a",{href:CONFIG.website,class:"logolink",title:"Go to experiencescaribbean.com","aria-label":"Experiences Caribbean website"},logoImg(cls))}
 function logoImg(cls){
   const src=safeImg(CONFIG.logo);
@@ -1619,7 +1622,7 @@ function eventBlock(it){
 function renderGuest(t,root,opts={}){sortAllDays(t);
   root.replaceChildren(); if(guestIO){guestIO.disconnect();guestIO=null}
   if(!t){root.append(el("div",{class:"g-msg"},el("h1",{text:"Itinerary not found"}),el("p",{text:"This link may have been replaced or switched off. Please contact us and we'll send you the current one."}),contactLine()));return}
-  t=clone(t); normaliseDays(t); const d=t.data, auto=autoLines(t), sts=stays(t), IM=CONFIG.images||{};
+  t=clone(t); normaliseDays(t); const d=t.data, auto=autoLines(t), sts=stays(t), IM=d.photos||{};
   const secs=[], main=el("main",{class:"gv-main"});
   const subs=[]; // activities and hotels with photos: the side panel follows them as they're read
   const S=(id,label,sub,img,cls)=>{const n=el("section",{class:"gv-sec"+(cls?" "+cls:""),id});img=safeImg(img);if(img)n.append(el("figure",{class:"gv-banner"},el("img",{src:img,alt:"",loading:secs.length>1?"lazy":"eager"})));secs.push({id,label,sub,img,node:n});main.append(n);return n};
@@ -1627,12 +1630,12 @@ function renderGuest(t,root,opts={}){sortAllDays(t);
   const go=id=>{const e=root.querySelector("#"+id);if(e)e.scrollIntoView({block:"start"});closeMenu()};
 
   // cover
-  const cv=S("gv-cover","Cover page","",d.cover||d.image||IM.cover,"gv-cover");
-  cv.append((l=>(l.classList.add("cov"),l))(logoLink("gv-coverlogo")),el("h1",{class:"gv-title",text:t.title||"Your trip"}),
+  const cv=S("gv-cover","Cover page","",d.cover||d.image,"gv-cover");
+  cv.append(...[(l=>(l.classList.add("cov"),l))(logoLink("gv-coverlogo")),el("h1",{class:"gv-title",text:t.title||"Your trip"}),
     t.guest?el("p",{class:"gv-for",text:"Prepared for "+t.guest}):null,
     t.start?el("p",{class:"gv-dates",text:fmtRange(t.start,t.end)}):null,
     d.intro?el("p",{class:"gv-intro",text:d.intro}):null,
-    el("button",{type:"button",class:"gv-down","aria-label":"Start reading",onclick:()=>go("gv-concierge")},icon("chev")));
+    el("button",{type:"button",class:"gv-down","aria-label":"Start reading",onclick:()=>go("gv-concierge")},icon("chev"))].filter(Boolean));
 
   // concierge & emergency
   const c=d.contacts||{}, help=c.help||CONFIG.helpNumber;
@@ -1677,7 +1680,7 @@ function renderGuest(t,root,opts={}){sortAllDays(t);
 
   // map and key dates
   {
-    const mp=S("gv-map","Map","",IM.mapLeft);
+    const mp=S("gv-map","Map","",IM.map);
     mp.append(H("Map"));
     // Google Map: every hotel and activity in day order; tap a place to zoom in.
     const places=[], seen=new Set();
