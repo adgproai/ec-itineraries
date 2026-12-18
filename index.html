@@ -253,7 +253,7 @@ details.itm[open] > summary .chev{transform:rotate(180deg)}
 .gv-title{font:900 clamp(28px,4.4vw,40px)/1.12 "Montserrat",sans-serif!important;text-transform:uppercase;letter-spacing:.02em!important}
 .gv-for{margin:16px 0 0;font-size:17px}
 .gv-dates{margin:2px 0 0;font-size:17px}
-.gv-intro{margin:26px auto 0;max-width:46ch;font-style:italic;color:#5b5660}
+.gv-intro{margin:26px auto 0;max-width:46ch;font-style:italic;color:#5b5660;white-space:pre-line}
 .gv-down{margin:34px auto 0;width:46px;height:46px;border-radius:50%;border:1px solid #d9d9de;background:#fff;color:var(--txt);display:grid;place-items:center;cursor:pointer;animation:gvbob 2.4s ease-in-out infinite}
 .gv-down svg{width:20px;height:20px}
 @keyframes gvbob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
@@ -688,9 +688,13 @@ function stays(t){
 function defaultBrief(){
   return "- Currency: Eastern Caribbean dollar (EC$). US dollars and major cards are widely accepted; carry some cash for markets, site passes and tips.\n- Electricity: 220–240 V. Bring a UK-style (type G) adapter.\n- We drive on the left. Your transfers are arranged, so you won't need a car.\n- Bring light rain gear, reef-safe sunscreen, insect repellent and shoes that can get wet.\n- Please don't remove shells, coral or plants, and keep to marked trails. Dominica's nature is protected.\n- Check entry requirements for your passport before you travel.";
 }
+// Welcome message every new itinerary starts with; staff can edit or clear it per trip.
+function defaultIntro(){
+  return "Welcome to Dominica!\nPlease ensure that you and your party are medically fit for the physical demands of the activity booked. Follow the instructions of our guides at all times and have the greatest time ever!";
+}
 function blankTrip(){
   return {id:null, token:null, status:"draft", isTemplate:false, ref:"", title:"", guest:"", start:"", end:"", views:0, lastViewed:null, updatedAt:null, publishedAt:null,
-    data:{guests:2, intro:"", cover:"", brief:defaultBrief(),
+    data:{guests:2, intro:defaultIntro(), cover:"", brief:defaultBrief(),
       contacts:{help:CONFIG.helpNumber, helpTel:CONFIG.helpTel, hours:CONFIG.helpHours, emergency:CONFIG.emergencyNumber},
       consultant:{name:staff?staff.full_name:"", role:"Your travel consultant", email:"", phone:CONFIG.helpNumber, whatsapp:CONFIG.helpTel},
       costs:{summary:"", includes:[], excludes:[], notes:""}, photos:{}, days:[{title:"",items:[]}]}};
