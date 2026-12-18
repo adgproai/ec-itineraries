@@ -189,8 +189,8 @@ details.itm[open] > summary .chev{transform:rotate(180deg)}
 .gv-left{position:relative;background:linear-gradient(160deg,#114077,#0b2a50 60%,#2a6b3a)}
 .gv-left img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease}
 .gv-left img.on{opacity:1}
-.gv-left .cap{position:absolute;left:24px;bottom:22px;right:24px;z-index:2;color:#fff;font:700 13px/1.3 "Montserrat",sans-serif;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.55)}
-.gv-left::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.45));z-index:1;pointer-events:none}
+.gv-left .cap{position:absolute;left:32px;bottom:30px;right:32px;z-index:2;color:#fff;font:700 clamp(22px,2.4vw,34px)/1.15 "Montserrat",sans-serif;letter-spacing:.02em;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.gv-left::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.45));z-index:1;pointer-events:none}
 .gv-right{background:#fff;min-width:0;position:relative}
 @media (min-width:720px){
   /* like the sample: the photo half stays still, the right half scrolls on its own */
@@ -238,6 +238,8 @@ details.itm[open] > summary .chev{transform:rotate(180deg)}
 .gv-sec:last-child{border-bottom:0}
 .gv-banner{margin:-64px -32px 34px;position:relative}
 .gv-banner img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.gv-banner::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.5));pointer-events:none}
+.gv-banner figcaption{position:absolute;left:20px;right:20px;bottom:16px;z-index:1;color:#fff;font:700 22px/1.2 "Montserrat",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.6)}
 @media (max-width:560px){.gv-banner{margin:-64px -20px 28px}}
 .gv-h{font:700 15px/1.35 "Montserrat",sans-serif;letter-spacing:.16em;text-transform:uppercase;text-align:center;margin:0 0 26px!important}
 .gv-h::after{content:"";display:block;width:36px;height:3px;background:var(--lime);margin:12px auto 0;border-radius:2px}
@@ -646,11 +648,11 @@ const FIELDS = {
     ["pickup","Pick-up point","text",{ph:"e.g. Arrivals hall, driver holds a sign with your name"}],["dropoff","Drop-off point","text"],["title","Title","text",{ph:"Leave blank for \"Transfer from … to …\""}],
     ["details","Notes for the guest","textarea",{full:1}],["images","Photos","gallery"],["about","About this transfer","textarea",{full:1,more:1}]],
   flight:[["title","Flight","text",{ph:"e.g. Arrival flight AA 1234"}],["from","From","text",{ph:"e.g. San Juan (SJU)"}],["to","To","text",{ph:"e.g. Dominica (DOM)"}],["time","Departs","time"],["arrive","Arrives","time"],["confirmation","Booking reference","text"],["details","Notes for the guest","textarea",{full:1}]],
-  stay:[["title","Hotel or lodge","text"],["place","Area","text",{ph:"e.g. Roseau"}],["nights","Nights","number"],["room","Room type","text"],["meal","Meal plan","text",{ph:"e.g. Breakfast included"}],["confirmation","Confirmation number","text"],["mapq","Map search","text",{ph:"Name and town for Google Maps"}],
+  stay:[["title","Hotel or lodge","text"],["place","Area","text",{ph:"e.g. Roseau"}],["nights","Nights","number"],["room","Room type","text"],["meal","Meal plan","text",{ph:"e.g. Breakfast included"}],["confirmation","Confirmation number","text"],["mapq","Map search","text",{ph:"Name as on Google Maps, or paste a Google Maps link"}],
     ["details","Notes for the guest","textarea",{full:1,ph:"Check-in time, luggage, what to expect on arrival"}],["images","Photos","gallery"],["headline","Headline","text",{full:1,more:1,ph:"e.g. A remote rainforest lodge reached by river"}],["about","About the property","textarea",{full:1,more:1}],["highlights","Highlights","lines",{full:1,more:1,ph:"One per line"}],["sustain","Sustainability","textarea",{more:1}]],
-  activity:[["title","Activity","text"],["mapq","Map search","text",{more:1,ph:"Place for Google Maps, e.g. Trafalgar Falls, Dominica"}],["time","Starts","time"],["duration","Duration","text",{ph:"e.g. 4 hours"}],["pickup","Pick-up","text",{ph:"e.g. Hotel lobby at 8:30 am"}],["dropoff","Drop-off","text"],["supplier","Guide or operator","text"],
+  activity:[["title","Activity","text"],["mapq","Map search","text",{ph:"e.g. Trafalgar Falls, or paste a Google Maps link"}],["time","Starts","time"],["duration","Duration","text",{ph:"e.g. 4 hours"}],["pickup","Pick-up","text",{ph:"e.g. Hotel lobby at 8:30 am"}],["dropoff","Drop-off","text"],["supplier","Guide or operator","text"],
     ["details","Notes for the guest","textarea",{full:1}],["images","Photos","gallery"],["headline","Headline","text",{full:1,more:1,ph:"e.g. Swim in a 65 m waterfall"}],["about","About this activity","textarea",{full:1,more:1}],["includes","Includes","lines",{more:1,ph:"One per line"}],["bring","What to bring","lines",{more:1,ph:"One per line"}],["sustain","Sustainability","textarea",{more:1}]],
-  meal:[["title","Restaurant or meal","text"],["time","Time","time"],["place","Where","text"],["details","Notes for the guest","textarea",{full:1}]],
+  meal:[["title","Restaurant or meal","text"],["time","Time","time"],["place","Where","text"],["mapq","Map search","text",{more:1,ph:"Name as on Google Maps, or paste a Google Maps link"}],["details","Notes for the guest","textarea",{full:1}]],
   note:[["title","Heading","text"],["details","Text","textarea",{full:1}]]
 };
 function itemTitle(it){
@@ -688,16 +690,27 @@ function stays(t){
 function defaultBrief(){
   return "- Currency: Eastern Caribbean dollar (EC$). US dollars and major cards are widely accepted; carry some cash for markets, site passes and tips.\n- Electricity: 220–240 V. Bring a UK-style (type G) adapter.\n- We drive on the left. Your transfers are arranged, so you won't need a car.\n- Bring light rain gear, reef-safe sunscreen, insect repellent and shoes that can get wet.\n- Please don't remove shells, coral or plants, and keep to marked trails. Dominica's nature is protected.\n- Check entry requirements for your passport before you travel.";
 }
+// Guest page photos every new itinerary starts with (photos from experiencescaribbean.com).
+// Staff can change any of them; the assistant treats them as empty and may replace them.
+const DEFAULT_PHOTOS={
+  cover:"https://experiencescaribbean.com/wp-content/uploads/2026/04/S-HEAD-SSMR-PANO-2048x1174.jpg",                     // Scotts Head peninsula from the air
+  concierge:"https://experiencescaribbean.com/wp-content/uploads/2026/04/home-page--2048x1365.jpg",                       // hikers with their guide on a rainforest trail
+  brief:"https://experiencescaribbean.com/wp-content/uploads/2025/12/600-2048x1536.jpg",                                  // Emerald Pool waterfall and rainforest
+  map:"https://experiencescaribbean.com/wp-content/uploads/2025/09/The-Scotts-Head-Bay-Volcanic-South-2048x1365.jpg",     // Soufriere and Scotts Head bay
+  costs:"https://experiencescaribbean.com/wp-content/uploads/2026/09/COOKING-2048x1549.jpg",                              // Cooking with Daria class
+  help:"https://experiencescaribbean.com/wp-content/uploads/2025/12/TITOU-GORGE-2-3-2048x1366.jpg"                        // Titou Gorge
+};
+const isDefaultPhoto=(k,u)=>!!u&&DEFAULT_PHOTOS[k]===u;
 // Welcome message every new itinerary starts with; staff can edit or clear it per trip.
 function defaultIntro(){
   return "Welcome to Dominica!\nPlease ensure that you and your party are medically fit for the physical demands of the activity booked. Follow the instructions of our guides at all times and have the greatest time ever!";
 }
 function blankTrip(){
   return {id:null, token:null, status:"draft", isTemplate:false, ref:"", title:"", guest:"", start:"", end:"", views:0, lastViewed:null, updatedAt:null, publishedAt:null,
-    data:{guests:2, intro:defaultIntro(), cover:"", brief:defaultBrief(),
+    data:{guests:2, intro:defaultIntro(), cover:DEFAULT_PHOTOS.cover, brief:defaultBrief(),
       contacts:{help:CONFIG.helpNumber, helpTel:CONFIG.helpTel, hours:CONFIG.helpHours, emergency:CONFIG.emergencyNumber},
       consultant:{name:staff?staff.full_name:"", role:"Your travel consultant", email:"", phone:CONFIG.helpNumber, whatsapp:CONFIG.helpTel},
-      costs:{summary:"", includes:[], excludes:[], notes:""}, photos:{}, days:[{title:"",items:[]}]}};
+      costs:{summary:"", includes:[], excludes:[], notes:""}, photos:{concierge:DEFAULT_PHOTOS.concierge,brief:DEFAULT_PHOTOS.brief,map:DEFAULT_PHOTOS.map,costs:DEFAULT_PHOTOS.costs,help:DEFAULT_PHOTOS.help}, days:[{title:"",items:[]}]}};
 }
 
 // ---------- example data (demo mode) ----------
@@ -804,7 +817,7 @@ async function duplicate(t,asTemplate){
   const c=Object.assign(blankTrip(),clone(src),{id:null,token:null,status:"draft",views:0,lastViewed:null,publishedAt:null,example:false});
   c.isTemplate=!!asTemplate;
   if(asTemplate){c.title=src.title;c.guest="";c.ref="";c.start="";c.end="";}
-  else if(src.isTemplate){c.guest="";c.ref="";}
+  else if(src.isTemplate){c.guest="";c.ref="";c.data.photos=c.data.photos||{};if(!c.data.cover)c.data.cover=DEFAULT_PHOTOS.cover;AI_PHOTOS.forEach(k=>{if(k!=="cover"&&!c.data.photos[k])c.data.photos[k]=DEFAULT_PHOTOS[k]})} // a new itinerary from a template: fill its empty guest page photos
   else c.title="Copy of "+src.title;
   c.data.days.forEach(d=>d.items.forEach(it=>{it.id=uid();delete it.confirmation}));
   cur=normaliseDays(c); dirty=true; show("edit"); setSaved("Not saved yet",true);
@@ -895,10 +908,14 @@ function startFromTourOps(p){
 // {reply, apply, itinerary:{title, guest, start, end, guests, days:[{title, items:[...]}]}}.
 // Nothing is written to the database: "Apply" fills the editor and the consultant saves as usual.
 let aiFor=null, aiSession="", aiBusy=false, aiUndo=null;
-const AI_FIELDS=["title","time","duration","from","to","pickup","dropoff","place","details"];
+// Guest page photo slots, in page order. "cover" lives at data.cover, the rest in data.photos.
+const AI_PHOTOS=["cover","concierge","brief","map","costs","help"];
+const AI_FIELDS=["title","time","duration","from","to","pickup","dropoff","place","mapq","details"];
 function aiTrip(t){
   const pick=it=>{const o={id:it.id||"",type:it.type};AI_FIELDS.forEach(k=>{if(typeof it[k]==="string"&&it[k])o[k]=k==="details"?it[k].slice(0,300):it[k]});if(it.nights)o.nights=+it.nights;return o};
-  return {title:t.title||"",guest:t.guest||"",start:t.start||"",end:t.end||"",guests:+(t.data&&t.data.guests)||0,
+  const PH=(t.data&&t.data.photos)||{}, photos={};
+  AI_PHOTOS.forEach(k=>{const u=k==="cover"?t.data&&t.data.cover:PH[k];photos[k]=u&&!isDefaultPhoto(k,u)?"set":"empty"});
+  return {title:t.title||"",guest:t.guest||"",start:t.start||"",end:t.end||"",guests:+(t.data&&t.data.guests)||0,photos,
     days:((t.data&&t.data.days)||[]).map((d,i)=>({day:i+1,date:t.start?addDays(t.start,i):"",title:d.title||"",items:(d.items||[]).map(pick)}))};
 }
 function aiItem(x,prev){
@@ -928,6 +945,8 @@ function applyAssistant(t,a){
   if(t.start&&days.length)t.end=addDays(t.start,days.length-1); // one builder day per assistant day
   t.data.days=days.map(d=>({title:typeof d.title==="string"?d.title.trim().replace(/^day\s*\d+\s*[–—:·.-]\s*/i,""):"",items:(Array.isArray(d.items)?d.items:[]).filter(x=>x&&typeof x==="object").map(x=>aiItem(x,prev))}));
   normaliseDays(t); sortAllDays(t);
+  const ph=a.photos&&typeof a.photos==="object"?a.photos:{}; t.data.photos=t.data.photos||{};
+  AI_PHOTOS.forEach(k=>{const u=typeof ph[k]==="string"&&/^https:\/\//i.test(ph[k])?safeImg(ph[k].trim()):""; if(!u)return; if(k==="cover")t.data.cover=u; else t.data.photos[k]=u});
   return [].concat(...t.data.days.map(d=>d.items));
 }
 function aiMsg(cls,text){const m=el("div",{class:"ai-msg"+(cls?" "+cls:""),text});$("#aiLog").append(m);m.scrollIntoView({block:"end"});return m}
@@ -964,6 +983,8 @@ async function aiSend(e){
     const it=a.itinerary;
     if(a.apply&&it&&Array.isArray(it.days)&&it.days.length){
       m.append(aiDaysList(it));
+      const nPh=AI_PHOTOS.filter(k=>it.photos&&typeof it.photos[k]==="string"&&/^https:\/\//i.test(it.photos[k])).length;
+      if(nPh)m.append(el("p",{class:"hint",text:"Guest page photos: "+nPh+" chosen from the website."}));
       const acts=el("div",{class:"ai-acts"});
       const applyBtn=el("button",{type:"button",class:"btn orange small",onclick:()=>{
         if(cur!==trip){toast("That suggestion was for another itinerary.");return}
@@ -1676,7 +1697,25 @@ function logoImg(cls){
   i.addEventListener("error",()=>{const s=el("span",{class:cls,style:"display:grid;place-items:center;background:#e48725"});s.append(logoMark());i.replaceWith(s)});
   return i;
 }
-const mapQ=it=>(it.mapq||(it.title+(it.place?", "+it.place:"")+", Dominica")).trim();
+// Map search: what Google Maps looks up for a hotel, activity or meal.
+// - A pasted Google Maps link or coordinates pin the exact spot ("15.30, -61.38", ".../@15.3,-61.3,15z", "...!3d15.3!4d-61.3").
+// - A typed name gets ", Dominica" added when missing, so "Emerald Pool" can't land on a namesake abroad.
+// - Without a map search: the title (and area), then ", Dominica".
+function mapCoords(s){
+  const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/^\s*\(?(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\)?\s*$/);
+  return m?m[1]+","+m[2]:"";
+}
+function mapPlaceName(s){const m=s.match(/\/maps\/place\/([^/@?]+)/);try{return m?decodeURIComponent(m[1].replace(/\+/g," ")).trim():""}catch(_){return ""}}
+const mapQ=it=>{
+  const raw=String(it.mapq||"").trim();
+  if(raw){
+    const ll=mapCoords(raw); if(ll)return ll;
+    let q=/^https?:\/\//i.test(raw)?mapPlaceName(raw):raw;
+    if(q)return /\bdominica\b/i.test(q)?q:q+", Dominica";
+  }
+  return ((it.title||"")+(it.place?", "+it.place:"")+", Dominica").trim();
+};
+const mapText=it=>{const raw=String(it.mapq||"").trim();return /^https?:\/\//i.test(raw)?mapPlaceName(raw):raw}; // readable place for calendars
 const mapsUrl=it=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(mapQ(it));
 const gEmbed=(q,z)=>"https://maps.google.com/maps?q="+encodeURIComponent(q)+"&z="+(z||12)+"&output=embed";
 const gRoute=qs=>"https://www.google.com/maps/dir/"+qs.slice(0,10).map(encodeURIComponent).join("/");
@@ -1756,12 +1795,12 @@ function renderGuest(t,root,opts={}){sortAllDays(t);
   t=clone(t); normaliseDays(t); const d=t.data, auto=autoLines(t), sts=stays(t), IM=d.photos||{};
   const secs=[], main=el("main",{class:"gv-main"});
   const subs=[]; // activities and hotels with photos: the side panel follows them as they're read
-  const S=(id,label,sub,img,cls)=>{const n=el("section",{class:"gv-sec"+(cls?" "+cls:""),id});img=safeImg(img);if(img)n.append(el("figure",{class:"gv-banner"},el("img",{src:img,alt:"",loading:secs.length>1?"lazy":"eager"})));secs.push({id,label,sub,img,node:n});main.append(n);return n};
+  const S=(id,label,sub,img,cls)=>{const n=el("section",{class:"gv-sec"+(cls?" "+cls:""),id});img=safeImg(img);if(img)n.append(el("figure",{class:"gv-banner"},el("img",{src:img,alt:"",loading:secs.length>1?"lazy":"eager"}),el("figcaption",{text:label})));secs.push({id,label,sub,img,node:n});main.append(n);return n};
   const H=txt=>el("h2",{class:"gv-h",text:txt});
   const go=id=>{const e=root.querySelector("#"+id);if(e)e.scrollIntoView({block:"start"});closeMenu()};
 
   // cover
-  const cv=S("gv-cover","Cover page","",d.cover||d.image,"gv-cover");
+  const cv=S("gv-cover","Dominica · The Nature Island","",d.cover||d.image,"gv-cover");
   cv.append(...[(l=>(l.classList.add("cov"),l))(logoLink("gv-coverlogo")),el("h1",{class:"gv-title",text:t.title||"Your trip"}),
     t.guest?el("p",{class:"gv-for",text:"Prepared for "+t.guest}):null,
     t.start?el("p",{class:"gv-dates",text:fmtRange(t.start,t.end)}):null,
@@ -1930,11 +1969,11 @@ function downloadIcs(t){sortAllDays(t);
   const ev=(id,start,end,sum,desc,loc,allDay)=>{L.push("BEGIN:VEVENT","UID:"+id+"@experiencescaribbean.com","DTSTAMP:"+stamp,allDay?"DTSTART;VALUE=DATE:"+start:"DTSTART:"+start,allDay?"DTEND;VALUE=DATE:"+end:"DTEND:"+end,"SUMMARY:"+esc(sum));if(desc)L.push("DESCRIPTION:"+esc(desc));if(loc)L.push("LOCATION:"+esc(loc));L.push("END:VEVENT")};
   t.data.days.forEach((dd,i)=>{const date=addDays(t.start,i);dd.items.forEach(it=>{
     const desc=[it.pickup&&"Pick-up: "+it.pickup,it.dropoff&&"Drop-off: "+it.dropoff,it.confirmation&&"Confirmation: "+it.confirmation,it.details].filter(Boolean).join("\n");
-    if(it.type==="stay"&&it.title){const n=Math.max(1,+it.nights||1);ev(it.id,day(date),day(addDays(date,n)),it.title,desc,it.mapq||it.title,true);return}
+    if(it.type==="stay"&&it.title){const n=Math.max(1,+it.nights||1);ev(it.id,day(date),day(addDays(date,n)),it.title,desc,mapText(it)||it.title,true);return}
     if(!it.time||it.type==="note")return;
     const durH=it.type==="flight"&&it.arrive?null:it.type==="transfer"?1:it.type==="meal"?1.5:2;
     const endT=it.type==="flight"&&it.arrive&&it.arrive>it.time?it.arrive:(()=>{const [h,m]=it.time.split(":").map(Number),mm=h*60+m+Math.round((durH||1)*60);return pad(Math.min(23,Math.floor(mm/60)))+":"+pad(mm%60)})();
-    ev(it.id,utc(date,it.time),utc(date,endT),itemTitle(it),desc,it.type==="transfer"?it.from:it.place||"",false);
+    ev(it.id,utc(date,it.time),utc(date,endT),itemTitle(it),desc,it.type==="transfer"?it.from:mapText(it)||it.place||"",false);
   })});
   L.push("END:VCALENDAR");
   const blob=new Blob([L.join("\r\n")],{type:"text/calendar"}), a=el("a",{href:URL.createObjectURL(blob),download:(t.title||"itinerary").replace(/[^\w-]+/g,"-")+".ics"});
