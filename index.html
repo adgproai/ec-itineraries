@@ -895,10 +895,14 @@ function startFromTourOps(p){
 // {reply, apply, itinerary:{title, guest, start, end, guests, days:[{title, items:[...]}]}}.
 // Nothing is written to the database: "Apply" fills the editor and the consultant saves as usual.
 let aiFor=null, aiSession="", aiBusy=false, aiUndo=null;
+// Guest page photo slots, in page order. "cover" lives at data.cover, the rest in data.photos.
+const AI_PHOTOS=["cover","concierge","brief","map","costs","help"];
 const AI_FIELDS=["title","time","duration","from","to","pickup","dropoff","place","mapq","details"];
 function aiTrip(t){
   const pick=it=>{const o={id:it.id||"",type:it.type};AI_FIELDS.forEach(k=>{if(typeof it[k]==="string"&&it[k])o[k]=k==="details"?it[k].slice(0,300):it[k]});if(it.nights)o.nights=+it.nights;return o};
-  return {title:t.title||"",guest:t.guest||"",start:t.start||"",end:t.end||"",guests:+(t.data&&t.data.guests)||0,
+  const PH=(t.data&&t.data.photos)||{}, photos={};
+  AI_PHOTOS.forEach(k=>photos[k]=(k==="cover"?t.data&&t.data.cover:PH[k])?"set":"empty");
+  return {title:t.title||"",guest:t.guest||"",start:t.start||"",end:t.end||"",guests:+(t.data&&t.data.guests)||0,photos,
     days:((t.data&&t.data.days)||[]).map((d,i)=>({day:i+1,date:t.start?addDays(t.start,i):"",title:d.title||"",items:(d.items||[]).map(pick)}))};
 }
 function aiItem(x,prev){
@@ -928,6 +932,8 @@ function applyAssistant(t,a){
   if(t.start&&days.length)t.end=addDays(t.start,days.length-1); // one builder day per assistant day
   t.data.days=days.map(d=>({title:typeof d.title==="string"?d.title.trim().replace(/^day\s*\d+\s*[–—:·.-]\s*/i,""):"",items:(Array.isArray(d.items)?d.items:[]).filter(x=>x&&typeof x==="object").map(x=>aiItem(x,prev))}));
   normaliseDays(t); sortAllDays(t);
+  const ph=a.photos&&typeof a.photos==="object"?a.photos:{}; t.data.photos=t.data.photos||{};
+  AI_PHOTOS.forEach(k=>{const u=typeof ph[k]==="string"&&/^https:\/\//i.test(ph[k])?safeImg(ph[k].trim()):""; if(!u)return; if(k==="cover")t.data.cover=u; else t.data.photos[k]=u});
   return [].concat(...t.data.days.map(d=>d.items));
 }
 function aiMsg(cls,text){const m=el("div",{class:"ai-msg"+(cls?" "+cls:""),text});$("#aiLog").append(m);m.scrollIntoView({block:"end"});return m}
@@ -964,6 +970,8 @@ async function aiSend(e){
     const it=a.itinerary;
     if(a.apply&&it&&Array.isArray(it.days)&&it.days.length){
       m.append(aiDaysList(it));
+      const nPh=AI_PHOTOS.filter(k=>it.photos&&typeof it.photos[k]==="string"&&/^https:\/\//i.test(it.photos[k])).length;
+      if(nPh)m.append(el("p",{class:"hint",text:"Guest page photos: "+nPh+" chosen from the website."}));
       const acts=el("div",{class:"ai-acts"});
       const applyBtn=el("button",{type:"button",class:"btn orange small",onclick:()=>{
         if(cur!==trip){toast("That suggestion was for another itinerary.");return}
