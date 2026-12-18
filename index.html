@@ -51,6 +51,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pill.tpl{background:var(--teal-soft);color:#035e6e}
 .pill.ex{background:none;border:1px dashed var(--muted)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-weight:700;z-index:50;max-width:calc(100% - 32px)}
+/* itinerary assistant (chat panel in the editor) */
+.ai-fab{position:fixed;right:20px;bottom:20px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.ai-panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.15);z-index:60;display:flex;flex-direction:column;gap:10px;padding:14px}
+.ai-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ai-head b{font:700 17px var(--f)}
+.ai-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
+.ai-msg{padding:10px 12px;border-radius:10px;background:var(--sunk);white-space:pre-wrap;font-size:14.5px;line-height:1.45;max-width:100%}
+.ai-msg.me{background:var(--teal-soft);align-self:flex-end;max-width:90%}
+.ai-msg.err{background:var(--crit-soft);color:var(--crit)}
+.ai-msg.wait{color:var(--muted);font-style:italic}
+.ai-days{margin:8px 0 0;padding-left:18px;font-size:13.5px;white-space:normal}
+.ai-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ai-form{display:flex;gap:8px;align-items:flex-end}
+.ai-form textarea{flex:1;font:inherit;font-size:14.5px;padding:8px;border:1px solid var(--line);border-radius:6px;resize:vertical;min-height:64px}
 
 /* ---------- staff chrome ---------- */
 header.top{background:var(--header-solid);background-image:var(--header);color:#fff;border-bottom:6px solid var(--band);position:sticky;top:0;z-index:20}
@@ -478,6 +492,15 @@ details.itm[open] > summary .chev{transform:rotate(180deg)}
     </div>
   </section>
 
+  <!-- ITINERARY ASSISTANT (editor only) -->
+  <button class="btn orange ai-fab" type="button" id="aiFab" hidden>Itinerary assistant</button>
+  <aside class="ai-panel" id="aiPanel" hidden aria-label="Itinerary assistant">
+    <div class="ai-head"><b>Itinerary assistant</b><button class="btn ghost small" type="button" id="aiClose">Close</button></div>
+    <div class="ai-log" id="aiLog" aria-live="polite"></div>
+    <form class="ai-form" id="aiForm"><textarea id="aiInput" rows="3" aria-label="Message to the assistant" placeholder="e.g. 4 nights from 10 Feb for a couple who love hiking and snorkelling, arriving 14:00"></textarea><button class="btn" type="submit" id="aiSend">Send</button></form>
+    <p class="hint" style="margin:0">Uses the tours on experiencescaribbean.com. Nothing is saved until you press Save.</p>
+  </aside>
+
   <!-- NEW ITINERARY -->
   <div class="dlg" id="newDlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="newDlgTitle">
     <div class="row" style="justify-content:space-between"><h2 id="newDlgTitle" style="font-size:20px">New itinerary</h2><button type="button" class="btn ghost small" id="newDlgClose">Close</button></div>
@@ -521,6 +544,7 @@ const CONFIG = {
   company: "Experiences Caribbean",
   legalName: "Jungle Trekking Adventures and Safari Inc.",
   website: "https://experiencescaribbean.com/",
+  assistantUrl: "https://n8n.adgproai.net/webhook/itinerary-assistant", // n8n workflow "Itinerary Assistant API"; leave empty to hide the assistant
   helpNumber: "+1 (767) 616-5827",
   helpTel: "+17676165827",
   helpHours: "Call or WhatsApp during tour operating hours",
@@ -860,6 +884,102 @@ function startFromTourOps(p){
   const trip=cur, all=[].concat(...trip.data.days.map(d=>d.items)); Promise.all(all.map(loadSourcesFor)).then(()=>{if(cur!==trip)return;let n=0;all.forEach(it=>{if((it.type==="activity"||it.type==="stay")&&fillFromSources(it))n++});if(n){markDirty();renderDays();toast("Added photos from the website to "+n+" tour"+(n>1?"s and hotels":" or hotel")+".")}});
   toast("Imported "+r.count+" excursion"+(r.count===1?"":"s")+(p.source==="website"?" from website order":" from TourOps")+(r.missing.length?". "+r.missing.length+" not in the library yet.":"."));
 }
+
+// ---------- itinerary assistant (n8n + Claude) ----------
+// The editor sends the trip and the consultant's message to CONFIG.assistantUrl with the staff member's own
+// Supabase token. n8n checks the Itineraries role, reads the website tours and returns
+// {reply, apply, itinerary:{title, guest, start, end, guests, days:[{title, items:[...]}]}}.
+// Nothing is written to the database: "Apply" fills the editor and the consultant saves as usual.
+let aiFor=null, aiSession="", aiBusy=false, aiUndo=null;
+const AI_FIELDS=["title","time","duration","from","to","pickup","dropoff","place","details"];
+function aiTrip(t){
+  const pick=it=>{const o={id:it.id||"",type:it.type};AI_FIELDS.forEach(k=>{if(typeof it[k]==="string"&&it[k])o[k]=k==="details"?it[k].slice(0,300):it[k]});if(it.nights)o.nights=+it.nights;return o};
+  return {title:t.title||"",guest:t.guest||"",start:t.start||"",end:t.end||"",guests:+(t.data&&t.data.guests)||0,
+    days:((t.data&&t.data.days)||[]).map((d,i)=>({day:i+1,date:t.start?addDays(t.start,i):"",title:d.title||"",items:(d.items||[]).map(pick)}))};
+}
+function aiItem(x,prev){
+  const type=TYPES[x&&x.type]?x.type:"note", old=x&&x.id?prev.get(x.id):null;
+  const it=old&&old.type===type?clone(old):{id:uid(),type};
+  const product=typeof x.product==="string"?x.product.trim():"";
+  AI_FIELDS.forEach(k=>{
+    let v=k==="title"&&product?product:x[k]; if(typeof v!=="string")return; v=v.trim();
+    if(k==="time"&&!/^\d{2}:\d{2}$/.test(v))v="";
+    if(v)it[k]=v;
+  });
+  if(type==="stay"&&+x.nights>0)it.nights=Math.round(+x.nights);
+  if(!it.title&&type!=="transfer")it.title=TYPES[type].label;
+  if(!old&&type==="activity"){ // a tour with a library entry of exactly this name (or alias): start from it (photos, highlights, what to bring)
+    const n=norm(it.title), lib=n?library.find(l=>l.kind==="activity"&&namesOf(l).some(a=>norm(a)===n)):null;
+    if(lib&&lib.content){const c=clone(lib.content);delete c.aliases;Object.keys(c).forEach(k=>{if(k!=="title"&&(it[k]==null||it[k]===""))it[k]=c[k]})}
+  }
+  return it;
+}
+function applyAssistant(t,a){
+  const prev=new Map(); t.data.days.forEach(d=>(d.items||[]).forEach(it=>{if(it.id)prev.set(it.id,it)}));
+  const isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||""), days=(a.days||[]).filter(d=>d&&typeof d==="object");
+  if(typeof a.title==="string"&&a.title.trim())t.title=a.title.trim();
+  if(typeof a.guest==="string"&&a.guest.trim())t.guest=a.guest.trim();
+  if(+a.guests>0)t.data.guests=Math.round(+a.guests);
+  if(isD(a.start))t.start=a.start;
+  if(t.start&&days.length)t.end=addDays(t.start,days.length-1); // one builder day per assistant day
+  t.data.days=days.map(d=>({title:typeof d.title==="string"?d.title.trim().replace(/^day\s*\d+\s*[–—:·.-]\s*/i,""):"",items:(Array.isArray(d.items)?d.items:[]).filter(x=>x&&typeof x==="object").map(x=>aiItem(x,prev))}));
+  normaliseDays(t); sortAllDays(t);
+  return [].concat(...t.data.days.map(d=>d.items));
+}
+function aiMsg(cls,text){const m=el("div",{class:"ai-msg"+(cls?" "+cls:""),text});$("#aiLog").append(m);m.scrollIntoView({block:"end"});return m}
+function aiReset(){
+  aiFor=cur; aiUndo=null; aiSession=(cur&&cur.id?cur.id:"new")+"-"+uid(); $("#aiLog").replaceChildren();
+  aiMsg("","Tell me about the trip: dates or number of nights, who is travelling, arrival and departure times, and what they enjoy. I'll build the days using the tours on the website, then you can apply them to this itinerary and adjust anything before saving.");
+}
+function aiOnView(v){
+  const on=v==="edit"&&!demo&&!!CONFIG.assistantUrl;
+  $("#aiFab").hidden=!on||!$("#aiPanel").hidden; if(!on)$("#aiPanel").hidden=true;
+  if(on&&aiFor!==cur&&!aiBusy)aiReset();
+}
+function aiOpen(open){$("#aiPanel").hidden=!open;$("#aiFab").hidden=open;if(open){if(aiFor!==cur&&!aiBusy)aiReset();$("#aiInput").focus()}}
+function aiDaysList(a){
+  const ul=el("ol",{class:"ai-days"});
+  (a.days||[]).forEach(d=>{const its=(d.items||[]).filter(x=>x&&x.type!=="note").map(x=>x.product||x.title).filter(Boolean);ul.append(el("li",{text:(d.title||"Day")+(its.length?": "+its.join(", "):"")}))});
+  return ul;
+}
+async function aiSend(e){
+  e.preventDefault(); if(aiBusy||!cur)return;
+  const box=$("#aiInput"), text=box.value.trim(); if(!text)return;
+  if(aiFor!==cur)aiReset();
+  aiMsg("me",text); box.value=""; aiBusy=true; $("#aiSend").disabled=true;
+  const wait=aiMsg("wait","Working on it… this usually takes 15–40 seconds.");
+  const trip=cur;
+  try{
+    const {data:{session}}=await sb.auth.getSession(); if(!session)throw new Error("You've been signed out. Sign in again.");
+    const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),130000);
+    let r; try{r=await fetch(CONFIG.assistantUrl,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({message:text,sessionId:aiSession,trip:aiTrip(trip)})})}finally{clearTimeout(timer)}
+    let a=null; try{a=await r.json()}catch(_){}
+    wait.remove();
+    if(!r.ok||!a){aiMsg("err",(a&&a.reply)||"The assistant didn't answer (error "+r.status+"). Try again in a minute.");return}
+    const m=aiMsg("",a.reply||"Done.");
+    const it=a.itinerary;
+    if(a.apply&&it&&Array.isArray(it.days)&&it.days.length){
+      m.append(aiDaysList(it));
+      const acts=el("div",{class:"ai-acts"});
+      const applyBtn=el("button",{type:"button",class:"btn orange small",onclick:()=>{
+        if(cur!==trip){toast("That suggestion was for another itinerary.");return}
+        aiUndo={before:clone(cur),wasDirty:dirty};
+        const all=applyAssistant(cur,it); markDirty(); renderEditor(); aiFor=cur;
+        applyBtn.disabled=true; applyBtn.textContent="Applied"; undoBtn.hidden=false;
+        toast("Applied to the itinerary. Check it, then press Save.");
+        const tr=cur; Promise.all(all.map(loadSourcesFor)).then(()=>{if(cur!==tr)return;let n=0;all.forEach(x=>{if((x.type==="activity"||x.type==="stay")&&fillFromSources(x))n++});if(n){markDirty();renderDays()}});
+      }},"Apply to itinerary");
+      const undoBtn=el("button",{type:"button",class:"btn ghost small",hidden:true,onclick:()=>{
+        if(!aiUndo)return; const keep=cur; cur=aiUndo.before; aiFor=cur; aiUndo=null;
+        if(keep.id&&!cur.id)["id","token","status","updatedAt"].forEach(k=>cur[k]=keep[k]); // the trip was saved after applying: keep its identity
+        markDirty(); renderEditor(); undoBtn.hidden=true; applyBtn.disabled=false; applyBtn.textContent="Apply to itinerary"; toast("Undone. The itinerary is back to how it was.");
+      }},"Undo");
+      acts.append(applyBtn,undoBtn); m.append(acts);
+    }
+  }catch(err){
+    wait.remove(); aiMsg("err",err&&err.name==="AbortError"?"The assistant took too long to answer. Try a shorter request.":"Couldn't reach the assistant: "+errText(err));
+  }finally{aiBusy=false;$("#aiSend").disabled=false}
+}
 function pendingTourOps(){
   try{const s=sessionStorage.getItem("ec_tourops");if(!s)return null;sessionStorage.removeItem("ec_tourops");return JSON.parse(s)}catch(_){return null}
 }
@@ -1157,6 +1277,7 @@ function show(v){
   if(v==="preview"){showGuest(cur,true);$("#previewBar span").textContent="Preview: this is what the guest sees.";$("#closePreview").textContent="Back to editing";setHash("preview");return}
   previewing=false; $("#guestApp").hidden=true; $("#staffApp").hidden=false;
   STAFF_VIEWS.forEach(x=>$("#view-"+x).hidden=x!==v);
+  aiOnView(v);
   document.querySelectorAll("nav.tabs [data-view]").forEach(b=>{if(b.dataset.view===v||(v==="edit"&&b.dataset.view==="list"))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   if(v==="list")renderList();
   if(v==="edit")renderEditor();
@@ -1892,6 +2013,10 @@ function boot(){
   $("#importWeb").addEventListener("click",e=>importWebsite(e.currentTarget));
   $("#backBtn").addEventListener("click",()=>leaveEditor(()=>show("list")));
   $("#saveBtn").addEventListener("click",()=>saveTrip());
+  $("#aiFab").addEventListener("click",()=>aiOpen(true));
+  $("#aiClose").addEventListener("click",()=>aiOpen(false));
+  $("#aiForm").addEventListener("submit",aiSend);
+  $("#aiInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#aiForm").requestSubmit()}});
   $("#previewBtn").addEventListener("click",()=>show("preview"));
   $("#closePreview").addEventListener("click",()=>{if(cur)show("edit");else show("list")});
   ["#q","#fShow"].forEach(s=>$(s).addEventListener("input",renderList));
