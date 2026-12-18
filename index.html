@@ -189,8 +189,8 @@ details.itm[open] > summary .chev{transform:rotate(180deg)}
 .gv-left{position:relative;background:linear-gradient(160deg,#114077,#0b2a50 60%,#2a6b3a)}
 .gv-left img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease}
 .gv-left img.on{opacity:1}
-.gv-left .cap{position:absolute;left:24px;bottom:22px;right:24px;z-index:2;color:#fff;font:700 13px/1.3 "Montserrat",sans-serif;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.55)}
-.gv-left::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.45));z-index:1;pointer-events:none}
+.gv-left .cap{position:absolute;left:32px;bottom:30px;right:32px;z-index:2;color:#fff;font:700 clamp(22px,2.4vw,34px)/1.15 "Montserrat",sans-serif;letter-spacing:.02em;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.gv-left::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.45));z-index:1;pointer-events:none}
 .gv-right{background:#fff;min-width:0;position:relative}
 @media (min-width:720px){
   /* like the sample: the photo half stays still, the right half scrolls on its own */
@@ -238,6 +238,8 @@ details.itm[open] > summary .chev{transform:rotate(180deg)}
 .gv-sec:last-child{border-bottom:0}
 .gv-banner{margin:-64px -32px 34px;position:relative}
 .gv-banner img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.gv-banner::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.5));pointer-events:none}
+.gv-banner figcaption{position:absolute;left:20px;right:20px;bottom:16px;z-index:1;color:#fff;font:700 22px/1.2 "Montserrat",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.6)}
 @media (max-width:560px){.gv-banner{margin:-64px -20px 28px}}
 .gv-h{font:700 15px/1.35 "Montserrat",sans-serif;letter-spacing:.16em;text-transform:uppercase;text-align:center;margin:0 0 26px!important}
 .gv-h::after{content:"";display:block;width:36px;height:3px;background:var(--lime);margin:12px auto 0;border-radius:2px}
@@ -688,16 +690,27 @@ function stays(t){
 function defaultBrief(){
   return "- Currency: Eastern Caribbean dollar (EC$). US dollars and major cards are widely accepted; carry some cash for markets, site passes and tips.\n- Electricity: 220–240 V. Bring a UK-style (type G) adapter.\n- We drive on the left. Your transfers are arranged, so you won't need a car.\n- Bring light rain gear, reef-safe sunscreen, insect repellent and shoes that can get wet.\n- Please don't remove shells, coral or plants, and keep to marked trails. Dominica's nature is protected.\n- Check entry requirements for your passport before you travel.";
 }
+// Guest page photos every new itinerary starts with (photos from experiencescaribbean.com).
+// Staff can change any of them; the assistant treats them as empty and may replace them.
+const DEFAULT_PHOTOS={
+  cover:"https://experiencescaribbean.com/wp-content/uploads/2026/04/S-HEAD-SSMR-PANO-2048x1174.jpg",                     // Scotts Head peninsula from the air
+  concierge:"https://experiencescaribbean.com/wp-content/uploads/2026/04/home-page--2048x1365.jpg",                       // hikers with their guide on a rainforest trail
+  brief:"https://experiencescaribbean.com/wp-content/uploads/2025/12/600-2048x1536.jpg",                                  // Emerald Pool waterfall and rainforest
+  map:"https://experiencescaribbean.com/wp-content/uploads/2025/09/The-Scotts-Head-Bay-Volcanic-South-2048x1365.jpg",     // Soufriere and Scotts Head bay
+  costs:"https://experiencescaribbean.com/wp-content/uploads/2026/09/COOKING-2048x1549.jpg",                              // Cooking with Daria class
+  help:"https://experiencescaribbean.com/wp-content/uploads/2025/12/TITOU-GORGE-2-3-2048x1366.jpg"                        // Titou Gorge
+};
+const isDefaultPhoto=(k,u)=>!!u&&DEFAULT_PHOTOS[k]===u;
 // Welcome message every new itinerary starts with; staff can edit or clear it per trip.
 function defaultIntro(){
   return "Welcome to Dominica!\nPlease ensure that you and your party are medically fit for the physical demands of the activity booked. Follow the instructions of our guides at all times and have the greatest time ever!";
 }
 function blankTrip(){
   return {id:null, token:null, status:"draft", isTemplate:false, ref:"", title:"", guest:"", start:"", end:"", views:0, lastViewed:null, updatedAt:null, publishedAt:null,
-    data:{guests:2, intro:defaultIntro(), cover:"", brief:defaultBrief(),
+    data:{guests:2, intro:defaultIntro(), cover:DEFAULT_PHOTOS.cover, brief:defaultBrief(),
       contacts:{help:CONFIG.helpNumber, helpTel:CONFIG.helpTel, hours:CONFIG.helpHours, emergency:CONFIG.emergencyNumber},
       consultant:{name:staff?staff.full_name:"", role:"Your travel consultant", email:"", phone:CONFIG.helpNumber, whatsapp:CONFIG.helpTel},
-      costs:{summary:"", includes:[], excludes:[], notes:""}, photos:{}, days:[{title:"",items:[]}]}};
+      costs:{summary:"", includes:[], excludes:[], notes:""}, photos:{concierge:DEFAULT_PHOTOS.concierge,brief:DEFAULT_PHOTOS.brief,map:DEFAULT_PHOTOS.map,costs:DEFAULT_PHOTOS.costs,help:DEFAULT_PHOTOS.help}, days:[{title:"",items:[]}]}};
 }
 
 // ---------- example data (demo mode) ----------
@@ -901,7 +914,7 @@ const AI_FIELDS=["title","time","duration","from","to","pickup","dropoff","place
 function aiTrip(t){
   const pick=it=>{const o={id:it.id||"",type:it.type};AI_FIELDS.forEach(k=>{if(typeof it[k]==="string"&&it[k])o[k]=k==="details"?it[k].slice(0,300):it[k]});if(it.nights)o.nights=+it.nights;return o};
   const PH=(t.data&&t.data.photos)||{}, photos={};
-  AI_PHOTOS.forEach(k=>photos[k]=(k==="cover"?t.data&&t.data.cover:PH[k])?"set":"empty");
+  AI_PHOTOS.forEach(k=>{const u=k==="cover"?t.data&&t.data.cover:PH[k];photos[k]=u&&!isDefaultPhoto(k,u)?"set":"empty"});
   return {title:t.title||"",guest:t.guest||"",start:t.start||"",end:t.end||"",guests:+(t.data&&t.data.guests)||0,photos,
     days:((t.data&&t.data.days)||[]).map((d,i)=>({day:i+1,date:t.start?addDays(t.start,i):"",title:d.title||"",items:(d.items||[]).map(pick)}))};
 }
@@ -1782,12 +1795,12 @@ function renderGuest(t,root,opts={}){sortAllDays(t);
   t=clone(t); normaliseDays(t); const d=t.data, auto=autoLines(t), sts=stays(t), IM=d.photos||{};
   const secs=[], main=el("main",{class:"gv-main"});
   const subs=[]; // activities and hotels with photos: the side panel follows them as they're read
-  const S=(id,label,sub,img,cls)=>{const n=el("section",{class:"gv-sec"+(cls?" "+cls:""),id});img=safeImg(img);if(img)n.append(el("figure",{class:"gv-banner"},el("img",{src:img,alt:"",loading:secs.length>1?"lazy":"eager"})));secs.push({id,label,sub,img,node:n});main.append(n);return n};
+  const S=(id,label,sub,img,cls)=>{const n=el("section",{class:"gv-sec"+(cls?" "+cls:""),id});img=safeImg(img);if(img)n.append(el("figure",{class:"gv-banner"},el("img",{src:img,alt:"",loading:secs.length>1?"lazy":"eager"}),el("figcaption",{text:label})));secs.push({id,label,sub,img,node:n});main.append(n);return n};
   const H=txt=>el("h2",{class:"gv-h",text:txt});
   const go=id=>{const e=root.querySelector("#"+id);if(e)e.scrollIntoView({block:"start"});closeMenu()};
 
   // cover
-  const cv=S("gv-cover","Cover page","",d.cover||d.image,"gv-cover");
+  const cv=S("gv-cover","Dominica · The Nature Island","",d.cover||d.image,"gv-cover");
   cv.append(...[(l=>(l.classList.add("cov"),l))(logoLink("gv-coverlogo")),el("h1",{class:"gv-title",text:t.title||"Your trip"}),
     t.guest?el("p",{class:"gv-for",text:"Prepared for "+t.guest}):null,
     t.start?el("p",{class:"gv-dates",text:fmtRange(t.start,t.end)}):null,
