@@ -646,11 +646,11 @@ const FIELDS = {
     ["pickup","Pick-up point","text",{ph:"e.g. Arrivals hall, driver holds a sign with your name"}],["dropoff","Drop-off point","text"],["title","Title","text",{ph:"Leave blank for \"Transfer from … to …\""}],
     ["details","Notes for the guest","textarea",{full:1}],["images","Photos","gallery"],["about","About this transfer","textarea",{full:1,more:1}]],
   flight:[["title","Flight","text",{ph:"e.g. Arrival flight AA 1234"}],["from","From","text",{ph:"e.g. San Juan (SJU)"}],["to","To","text",{ph:"e.g. Dominica (DOM)"}],["time","Departs","time"],["arrive","Arrives","time"],["confirmation","Booking reference","text"],["details","Notes for the guest","textarea",{full:1}]],
-  stay:[["title","Hotel or lodge","text"],["place","Area","text",{ph:"e.g. Roseau"}],["nights","Nights","number"],["room","Room type","text"],["meal","Meal plan","text",{ph:"e.g. Breakfast included"}],["confirmation","Confirmation number","text"],["mapq","Map search","text",{ph:"Name and town for Google Maps"}],
+  stay:[["title","Hotel or lodge","text"],["place","Area","text",{ph:"e.g. Roseau"}],["nights","Nights","number"],["room","Room type","text"],["meal","Meal plan","text",{ph:"e.g. Breakfast included"}],["confirmation","Confirmation number","text"],["mapq","Map search","text",{ph:"Name as on Google Maps, or paste a Google Maps link"}],
     ["details","Notes for the guest","textarea",{full:1,ph:"Check-in time, luggage, what to expect on arrival"}],["images","Photos","gallery"],["headline","Headline","text",{full:1,more:1,ph:"e.g. A remote rainforest lodge reached by river"}],["about","About the property","textarea",{full:1,more:1}],["highlights","Highlights","lines",{full:1,more:1,ph:"One per line"}],["sustain","Sustainability","textarea",{more:1}]],
-  activity:[["title","Activity","text"],["mapq","Map search","text",{more:1,ph:"Place for Google Maps, e.g. Trafalgar Falls, Dominica"}],["time","Starts","time"],["duration","Duration","text",{ph:"e.g. 4 hours"}],["pickup","Pick-up","text",{ph:"e.g. Hotel lobby at 8:30 am"}],["dropoff","Drop-off","text"],["supplier","Guide or operator","text"],
+  activity:[["title","Activity","text"],["mapq","Map search","text",{ph:"e.g. Trafalgar Falls, or paste a Google Maps link"}],["time","Starts","time"],["duration","Duration","text",{ph:"e.g. 4 hours"}],["pickup","Pick-up","text",{ph:"e.g. Hotel lobby at 8:30 am"}],["dropoff","Drop-off","text"],["supplier","Guide or operator","text"],
     ["details","Notes for the guest","textarea",{full:1}],["images","Photos","gallery"],["headline","Headline","text",{full:1,more:1,ph:"e.g. Swim in a 65 m waterfall"}],["about","About this activity","textarea",{full:1,more:1}],["includes","Includes","lines",{more:1,ph:"One per line"}],["bring","What to bring","lines",{more:1,ph:"One per line"}],["sustain","Sustainability","textarea",{more:1}]],
-  meal:[["title","Restaurant or meal","text"],["time","Time","time"],["place","Where","text"],["details","Notes for the guest","textarea",{full:1}]],
+  meal:[["title","Restaurant or meal","text"],["time","Time","time"],["place","Where","text"],["mapq","Map search","text",{more:1,ph:"Name as on Google Maps, or paste a Google Maps link"}],["details","Notes for the guest","textarea",{full:1}]],
   note:[["title","Heading","text"],["details","Text","textarea",{full:1}]]
 };
 function itemTitle(it){
@@ -891,7 +891,7 @@ function startFromTourOps(p){
 // {reply, apply, itinerary:{title, guest, start, end, guests, days:[{title, items:[...]}]}}.
 // Nothing is written to the database: "Apply" fills the editor and the consultant saves as usual.
 let aiFor=null, aiSession="", aiBusy=false, aiUndo=null;
-const AI_FIELDS=["title","time","duration","from","to","pickup","dropoff","place","details"];
+const AI_FIELDS=["title","time","duration","from","to","pickup","dropoff","place","mapq","details"];
 function aiTrip(t){
   const pick=it=>{const o={id:it.id||"",type:it.type};AI_FIELDS.forEach(k=>{if(typeof it[k]==="string"&&it[k])o[k]=k==="details"?it[k].slice(0,300):it[k]});if(it.nights)o.nights=+it.nights;return o};
   return {title:t.title||"",guest:t.guest||"",start:t.start||"",end:t.end||"",guests:+(t.data&&t.data.guests)||0,
@@ -1672,7 +1672,25 @@ function logoImg(cls){
   i.addEventListener("error",()=>{const s=el("span",{class:cls,style:"display:grid;place-items:center;background:#e48725"});s.append(logoMark());i.replaceWith(s)});
   return i;
 }
-const mapQ=it=>(it.mapq||(it.title+(it.place?", "+it.place:"")+", Dominica")).trim();
+// Map search: what Google Maps looks up for a hotel, activity or meal.
+// - A pasted Google Maps link or coordinates pin the exact spot ("15.30, -61.38", ".../@15.3,-61.3,15z", "...!3d15.3!4d-61.3").
+// - A typed name gets ", Dominica" added when missing, so "Emerald Pool" can't land on a namesake abroad.
+// - Without a map search: the title (and area), then ", Dominica".
+function mapCoords(s){
+  const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/^\s*\(?(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\)?\s*$/);
+  return m?m[1]+","+m[2]:"";
+}
+function mapPlaceName(s){const m=s.match(/\/maps\/place\/([^/@?]+)/);try{return m?decodeURIComponent(m[1].replace(/\+/g," ")).trim():""}catch(_){return ""}}
+const mapQ=it=>{
+  const raw=String(it.mapq||"").trim();
+  if(raw){
+    const ll=mapCoords(raw); if(ll)return ll;
+    let q=/^https?:\/\//i.test(raw)?mapPlaceName(raw):raw;
+    if(q)return /\bdominica\b/i.test(q)?q:q+", Dominica";
+  }
+  return ((it.title||"")+(it.place?", "+it.place:"")+", Dominica").trim();
+};
+const mapText=it=>{const raw=String(it.mapq||"").trim();return /^https?:\/\//i.test(raw)?mapPlaceName(raw):raw}; // readable place for calendars
 const mapsUrl=it=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(mapQ(it));
 const gEmbed=(q,z)=>"https://maps.google.com/maps?q="+encodeURIComponent(q)+"&z="+(z||12)+"&output=embed";
 const gRoute=qs=>"https://www.google.com/maps/dir/"+qs.slice(0,10).map(encodeURIComponent).join("/");
@@ -1926,11 +1944,11 @@ function downloadIcs(t){sortAllDays(t);
   const ev=(id,start,end,sum,desc,loc,allDay)=>{L.push("BEGIN:VEVENT","UID:"+id+"@experiencescaribbean.com","DTSTAMP:"+stamp,allDay?"DTSTART;VALUE=DATE:"+start:"DTSTART:"+start,allDay?"DTEND;VALUE=DATE:"+end:"DTEND:"+end,"SUMMARY:"+esc(sum));if(desc)L.push("DESCRIPTION:"+esc(desc));if(loc)L.push("LOCATION:"+esc(loc));L.push("END:VEVENT")};
   t.data.days.forEach((dd,i)=>{const date=addDays(t.start,i);dd.items.forEach(it=>{
     const desc=[it.pickup&&"Pick-up: "+it.pickup,it.dropoff&&"Drop-off: "+it.dropoff,it.confirmation&&"Confirmation: "+it.confirmation,it.details].filter(Boolean).join("\n");
-    if(it.type==="stay"&&it.title){const n=Math.max(1,+it.nights||1);ev(it.id,day(date),day(addDays(date,n)),it.title,desc,it.mapq||it.title,true);return}
+    if(it.type==="stay"&&it.title){const n=Math.max(1,+it.nights||1);ev(it.id,day(date),day(addDays(date,n)),it.title,desc,mapText(it)||it.title,true);return}
     if(!it.time||it.type==="note")return;
     const durH=it.type==="flight"&&it.arrive?null:it.type==="transfer"?1:it.type==="meal"?1.5:2;
     const endT=it.type==="flight"&&it.arrive&&it.arrive>it.time?it.arrive:(()=>{const [h,m]=it.time.split(":").map(Number),mm=h*60+m+Math.round((durH||1)*60);return pad(Math.min(23,Math.floor(mm/60)))+":"+pad(mm%60)})();
-    ev(it.id,utc(date,it.time),utc(date,endT),itemTitle(it),desc,it.type==="transfer"?it.from:it.place||"",false);
+    ev(it.id,utc(date,it.time),utc(date,endT),itemTitle(it),desc,it.type==="transfer"?it.from:mapText(it)||it.place||"",false);
   })});
   L.push("END:VCALENDAR");
   const blob=new Blob([L.join("\r\n")],{type:"text/calendar"}), a=el("a",{href:URL.createObjectURL(blob),download:(t.title||"itinerary").replace(/[^\w-]+/g,"-")+".ics"});
