@@ -817,7 +817,7 @@ async function duplicate(t,asTemplate){
   const c=Object.assign(blankTrip(),clone(src),{id:null,token:null,status:"draft",views:0,lastViewed:null,publishedAt:null,example:false});
   c.isTemplate=!!asTemplate;
   if(asTemplate){c.title=src.title;c.guest="";c.ref="";c.start="";c.end="";}
-  else if(src.isTemplate){c.guest="";c.ref="";}
+  else if(src.isTemplate){c.guest="";c.ref="";c.data.photos=c.data.photos||{};if(!c.data.cover)c.data.cover=DEFAULT_PHOTOS.cover;AI_PHOTOS.forEach(k=>{if(k!=="cover"&&!c.data.photos[k])c.data.photos[k]=DEFAULT_PHOTOS[k]})} // a new itinerary from a template: fill its empty guest page photos
   else c.title="Copy of "+src.title;
   c.data.days.forEach(d=>d.items.forEach(it=>{it.id=uid();delete it.confirmation}));
   cur=normaliseDays(c); dirty=true; show("edit"); setSaved("Not saved yet",true);
