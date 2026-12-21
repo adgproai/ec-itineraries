@@ -1383,7 +1383,7 @@ function field(obj,key,label,kind="text",opts={}){
 // Photo: paste a link, or upload one (resized on this device to keep the guest page light on mobile data).
 function imageField(obj,key,label,hint){
   const id="f"+(++fid), fileId=id+"u";
-  const thumb=el("img",{class:"thumb",alt:""}); const url=el("input",{type:"url",id,placeholder:"https://… or upload"});
+  const thumb=el("img",{class:"thumb",alt:"",loading:"lazy",decoding:"async"}); const url=el("input",{type:"url",id,placeholder:"https://… or upload"});
   const rm=el("button",{type:"button",class:"btn ghost small"},"Remove");
   const sync=()=>{const v=obj[key],s=safeImg(v);thumb.hidden=!s;if(s)thumb.src=s;rm.hidden=!v;url.value=v&&!/^data:/.test(v)?v:"";url.placeholder=v&&/^data:/.test(v)?"Uploaded photo":"https://… or upload"};
   url.addEventListener("input",()=>{obj[key]=url.value.trim();sync();markDirty()});
@@ -1399,7 +1399,7 @@ function galleryField(it,label){
   if(!Array.isArray(it.images)){it.images=it.image?[it.image]:[];delete it.image}
   const id="f"+(++fid), fileId=id+"u", list=el("div",{class:"imgfield"});
   const url=el("input",{type:"url",id,placeholder:"Paste a photo link (https://…)"});
-  const draw=()=>{list.replaceChildren(...it.images.map((src,k)=>el("span",{style:"position:relative;display:inline-block"},el("img",{class:"thumb",src:safeImg(src)||"",alt:"Photo "+(k+1)}),
+  const draw=()=>{list.replaceChildren(...it.images.map((src,k)=>el("span",{style:"position:relative;display:inline-block"},el("img",{class:"thumb",src:safeImg(src)||"",alt:"Photo "+(k+1),loading:"lazy",decoding:"async"}),
     el("button",{type:"button",class:"btn danger small",style:"position:absolute;top:2px;right:2px;min-height:24px;padding:0 7px","aria-label":"Remove photo "+(k+1),onclick:()=>{it.images.splice(k,1);markDirty();draw()}},"×"))));
     if(!it.images.length)list.append(el("span",{class:"hint",text:"No photos yet."}))};
   const addUrl=()=>{const v=url.value.trim();if(!v)return;if(!safeImg(v)){toast("Use a link that starts with https://");return}it.images.push(v);url.value="";markDirty();draw()};
@@ -1749,7 +1749,7 @@ const KIND={transfer:"Private transfer",flight:"Flight",stay:"Accommodation",act
 
 function slider(imgs,alt){
   if(!imgs.length)return null;
-  const track=el("div",{class:"gv-track"},imgs.map((s,k)=>el("img",{src:s,alt:(alt||"Photo")+(imgs.length>1?" ("+(k+1)+" of "+imgs.length+")":""),loading:k?"lazy":"eager"})));
+  const track=el("div",{class:"gv-track"},imgs.map((s,k)=>el("img",{src:s,alt:(alt||"Photo")+(imgs.length>1?" ("+(k+1)+" of "+imgs.length+")":""),loading:"lazy",decoding:"async"})));
   const box=el("div",{class:"gv-slider"},track);
   track.querySelectorAll("img").forEach(i=>i.addEventListener("error",()=>{i.remove();if(!track.querySelector("img"))box.remove()}));
   if(imgs.length>1){
